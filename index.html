@@ -199,6 +199,10 @@
      across an element boundary), while the Uthmani font needs the digits positioned over its empty ring. */
   .ring-hafs { display: none; }
   :root[data-font="hafs"] .ring-amiri { display: none; }
+  /* The verse text in each font's own encoding (toHafs()): Tanzil's for Amiri, the King Fahd Complex's for Uthmani. */
+  .text-hafs { display: none; }
+  :root[data-font="hafs"] .text-naskh { display: none; }
+  :root[data-font="hafs"] .text-hafs { display: inline; }
   :root[data-font="hafs"] .ring-hafs { display: inline; position: relative; }
   :root[data-font="hafs"] .ayah-digits {
     position: absolute;
@@ -620,6 +624,19 @@ function cardHtml(positionLabel, lang, body, foot = "") {
 }
 
 /* A verse number doubles as a button that recites that verse. */
+/* The Tanzil text in the encoding the KFGQPC Uthmanic Hafs font is made for (the King Fahd Complex's own text):
+   its sukun is U+06E1, the jazm-shaped head of khah, and the rounded zero over a silent letter is U+0652. In the
+   font, U+06DF (Tanzil's rounded zero) is a full-width dotted circle, not a mark, so it showed as a circle after
+   the silent alif of قالوا and the like. In that order, so a sukun turned to U+06E1 isn't turned again. */
+function toHafs(text) {
+  return text.replace(/\u0652/g, "\u06E1").replace(/\u06DF/g, "\u0652");
+}
+
+/* A verse (or the basmalah) twice, each shown in its own font's encoding; one verse end follows both. */
+function bothEncodings(text) {
+  return `<span class="text-naskh">${markJalalahArabic(text)}</span><span class="text-hafs">${markJalalahArabic(toHafs(text))}</span>`;
+}
+
 function verseAttrs(n) {
   return `data-ayah="${n}" role="button" tabindex="0" aria-label="Play verse ${n}"`;
 }
@@ -634,7 +651,7 @@ function buildVersePage(verses, position, total, lang) {
   let body;
   if (lang === "ar") {
     const uthmani = verses
-      .map(verse => `${markJalalahArabic(verse.ar)} <span class="ayah-end" ${verseAttrs(verse.n)}><span class="ring-amiri">&#x06DD;${toArabicDigits(verse.n)}</span><span class="ring-hafs">&#x06DD;<span class="ayah-digits">${toArabicDigits(verse.n)}</span></span></span>`)
+      .map(verse => `${bothEncodings(verse.ar)} <span class="ayah-end" ${verseAttrs(verse.n)}><span class="ring-amiri">&#x06DD;${toArabicDigits(verse.n)}</span><span class="ring-hafs">&#x06DD;<span class="ayah-digits">${toArabicDigits(verse.n)}</span></span></span>`)
       .join(" ");
     /* The IndoPak text carries its own numbered verse icons, drawn by the IndoPak font. */
     /* The verse-end sign is one private-use character (U+F500 + verse − 1); wrapping it keeps its look. */
@@ -642,7 +659,7 @@ function buildVersePage(verses, position, total, lang) {
       .map(verse => markJalalahArabic(verse.ar_indopak).replace(/[\uF500-\uF5FF]$/, sign => `<span ${verseAttrs(verse.n)}>${sign}</span>`))
       .join(" ");
     body = `
-      <div class="when-amiri">${isOpening ? `<h2 class="basmalah">${markJalalahArabic(SURAH.basmalah_ar)}</h2>` : ""}<p>${uthmani}</p></div>
+      <div class="when-amiri">${isOpening ? `<h2 class="basmalah">${bothEncodings(SURAH.basmalah_ar)}</h2>` : ""}<p>${uthmani}</p></div>
       ${HAS_INDOPAK ? `<div class="when-indopak">${isOpening ? `<h2 class="basmalah">${markJalalahArabic(SURAH.basmalah_ar_indopak)}</h2>` : ""}<p>${indopak}</p></div>` : ""}`;
   } else {
     const english = verses.map(verse => `<p><span class="verse-num" ${verseAttrs(verse.n)}>${verse.n}</span>${markJalalahEnglish(verse.en)}</p>`).join("");

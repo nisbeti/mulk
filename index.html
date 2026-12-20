@@ -624,12 +624,24 @@ function cardHtml(positionLabel, lang, body, foot = "") {
 }
 
 /* A verse number doubles as a button that recites that verse. */
-/* The Tanzil text in the encoding the KFGQPC Uthmanic Hafs font is made for (the King Fahd Complex's own text):
-   its sukun is U+06E1, the jazm-shaped head of khah, and the rounded zero over a silent letter is U+0652. In the
-   font, U+06DF (Tanzil's rounded zero) is a full-width dotted circle, not a mark, so it showed as a circle after
-   the silent alif of قالوا and the like. In that order, so a sukun turned to U+06E1 isn't turned again. */
+/* The Tanzil text in the encoding the KFGQPC Uthmanic Hafs font is made for (the King Fahd Complex's own text).
+   - A tanween with a small meem after it (U+06E2 or U+06ED) is Tanzil's way of writing two things. Before ب it is
+     iqlab, which the King Fahd text writes as a single vowel with the meem; anywhere else it is the open
+     (staggered) tanween, which it writes as U+0657, U+065E or U+0656. Left as Tanzil has it, the font drew the
+     tanween and a stray small meem beside it.
+   - Its sukun is U+06E1, the jazm-shaped head of khah, and the rounded zero over a silent letter is U+0652. In the
+     font, U+06DF (Tanzil's rounded zero) is a full-width dotted circle, not a mark, so it showed as a circle after
+     the silent alif of قالوا and the like. In that order, so a sukun turned to U+06E1 isn't turned again. */
+const OPEN_TANWEEN = { "\u064B": "\u0657", "\u064C": "\u065E", "\u064D": "\u0656" };
+const IQLAB = { "\u064B": "\u064E\u06E2", "\u064C": "\u064F\u06E2", "\u064D": "\u0650\u06ED" };
+
 function toHafs(text) {
-  return text.replace(/\u0652/g, "\u06E1").replace(/\u06DF/g, "\u0652");
+  const parts = text.split(/(\s+)/);
+  for (let i = 0; i < parts.length; i += 2) {
+    const next = (parts[i + 2] || "").replace(/[^\u0621-\u064A]/g, "")[0];
+    parts[i] = parts[i].replace(/([\u064B-\u064D])[\u06E2\u06ED]/g, (_, tanween) => (next === "\u0628" ? IQLAB : OPEN_TANWEEN)[tanween]);
+  }
+  return parts.join("").replace(/\u0652/g, "\u06E1").replace(/\u06DF/g, "\u0652");
 }
 
 /* A verse (or the basmalah) twice, each shown in its own font's encoding; one verse end follows both. */
